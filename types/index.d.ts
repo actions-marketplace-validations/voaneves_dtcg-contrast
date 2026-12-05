@@ -16,8 +16,8 @@ export type WcagLevel = 'AA' | 'AA-large' | 'UI' | 'AAA' | 'AAA-large';
 
 export interface DtcgColorObject {
   colorSpace?: 'srgb' | 'oklch' | 'hsl' | 'display-p3' | string;
-  components?: Array<number | 'none'>;
-  alpha?: number;
+  components?: Array<number | 'none' | null>;
+  alpha?: number | 'none';
   hex?: string;
 }
 

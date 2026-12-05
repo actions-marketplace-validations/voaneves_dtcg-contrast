@@ -66,7 +66,7 @@ Verifica se as cores de texto e fundo dos seus design tokens em JSON atendem aos
 
 ### Parser nativo W3C DTCG 2025.10
 
-Suporta `srgb`, `oklch`, `hsl`, `display-p3`, CSS `color(...)` e fallback `hex`, além de `$root`, `$deprecated`, herança de `$type`, diretórios recursivos e aliases `{caminho.do.token}`.
+Suporta `srgb`, `oklch`, `hsl`, `display-p3`, CSS `color(...)`, cores nomeadas CSS (`red`, `rebeccapurple`, `transparent`) e fallback `hex` (incluindo componentes `"none"`), além de `$root`, `$deprecated`, herança de `$type`, diretórios recursivos e aliases `{caminho.do.token}`.
 
 ### Multi-tema & WCAG 2.2 + APCA
 

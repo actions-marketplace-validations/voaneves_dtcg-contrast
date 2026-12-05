@@ -5,6 +5,49 @@
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
+// Packed CSS Color 4 named colors (148 opaque keywords -> 24-bit sRGB hex) + `transparent`.
+// Stored in a Map so Object.prototype keys (`__proto__`, `constructor`, `toString`) never match.
+const NAMED_HEX_PACK =
+  'aliceblue:f0f8ff,antiquewhite:faebd7,aqua:00ffff,aquamarine:7fffd4,azure:f0ffff,' +
+  'beige:f5f5dc,bisque:ffe4c4,black:000000,blanchedalmond:ffebcd,blue:0000ff,' +
+  'blueviolet:8a2be2,brown:a52a2a,burlywood:deb887,cadetblue:5f9ea0,chartreuse:7fff00,' +
+  'chocolate:d2691e,coral:ff7f50,cornflowerblue:6495ed,cornsilk:fff8dc,crimson:dc143c,' +
+  'cyan:00ffff,darkblue:00008b,darkcyan:008b8b,darkgoldenrod:b8860b,darkgray:a9a9a9,' +
+  'darkgreen:006400,darkgrey:a9a9a9,darkkhaki:bdb76b,darkmagenta:8b008b,darkolivegreen:556b2f,' +
+  'darkorange:ff8c00,darkorchid:9932cc,darkred:8b0000,darksalmon:e9967a,darkseagreen:8fbc8f,' +
+  'darkslateblue:483d8b,darkslategray:2f4f4f,darkslategrey:2f4f4f,darkturquoise:00ced1,darkviolet:9400d3,' +
+  'deeppink:ff1493,deepskyblue:00bfff,dimgray:696969,dimgrey:696969,dodgerblue:1e90ff,' +
+  'firebrick:b22222,floralwhite:fffaf0,forestgreen:228b22,fuchsia:ff00ff,gainsboro:dcdcdc,' +
+  'ghostwhite:f8f8ff,gold:ffd700,goldenrod:daa520,gray:808080,green:008000,' +
+  'greenyellow:adff2f,grey:808080,honeydew:f0fff0,hotpink:ff69b4,indianred:cd5c5c,' +
+  'indigo:4b0082,ivory:fffff0,khaki:f0e68c,lavender:e6e6fa,lavenderblush:fff0f5,' +
+  'lawngreen:7cfc00,lemonchiffon:fffacd,lightblue:add8e6,lightcoral:f08080,lightcyan:e0ffff,' +
+  'lightgoldenrodyellow:fafad2,lightgray:d3d3d3,lightgreen:90ee90,lightgrey:d3d3d3,lightpink:ffb6c1,' +
+  'lightsalmon:ffa07a,lightseagreen:20b2aa,lightskyblue:87cefa,lightslategray:778899,lightslategrey:778899,' +
+  'lightsteelblue:b0c4de,lightyellow:ffffe0,lime:00ff00,limegreen:32cd32,linen:faf0e6,' +
+  'magenta:ff00ff,maroon:800000,mediumaquamarine:66cdaa,mediumblue:0000cd,mediumorchid:ba55d3,' +
+  'mediumpurple:9370db,mediumseagreen:3cb371,mediumslateblue:7b68ee,mediumspringgreen:00fa9a,mediumturquoise:48d1cc,' +
+  'mediumvioletred:c71585,midnightblue:191970,mintcream:f5fffa,mistyrose:ffe4e1,moccasin:ffe4b5,' +
+  'navajowhite:ffdead,navy:000080,oldlace:fdf5e6,olive:808000,olivedrab:6b8e23,' +
+  'orange:ffa500,orangered:ff4500,orchid:da70d6,palegoldenrod:eee8aa,palegreen:98fb98,' +
+  'paleturquoise:afeeee,palevioletred:db7093,papayawhip:ffefd5,peachpuff:ffdab9,peru:cd853f,' +
+  'pink:ffc0cb,plum:dda0dd,powderblue:b0e0e6,purple:800080,rebeccapurple:663399,' +
+  'red:ff0000,rosybrown:bc8f8f,royalblue:4169e1,saddlebrown:8b4513,salmon:fa8072,' +
+  'sandybrown:f4a460,seagreen:2e8b57,seashell:fff5ee,sienna:a0522d,silver:c0c0c0,' +
+  'skyblue:87ceeb,slateblue:6a5acd,slategray:708090,slategrey:708090,snow:fffafa,' +
+  'springgreen:00ff7f,steelblue:4682b4,tan:d2b48c,teal:008080,thistle:d8bfd8,' +
+  'tomato:ff6347,turquoise:40e0d0,violet:ee82ee,wheat:f5deb3,white:ffffff,' +
+  'whitesmoke:f5f5f5,yellow:ffff00,yellowgreen:9acd32';
+
+const CSS_NAMED_COLORS = new Map(
+  NAMED_HEX_PACK.split(',').map((entry) => {
+    const [name, hex] = entry.split(':');
+    const n = parseInt(hex, 16);
+    return [name, [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, 1]];
+  })
+);
+CSS_NAMED_COLORS.set('transparent', [0, 0, 0, 0]);
+
 /**
  * Convert an sRGB channel [0, 1] to linear-light sRGB.
  * @param {number} c
@@ -204,14 +247,17 @@ function parseHex(str) {
 
 function parseCssNumber(tok, { percentBase = 1 } = {}) {
   const t = tok.trim().toLowerCase();
+  if (!t) throw new Error(`Invalid number: "${tok}"`);
   if (t === 'none') return 0;
   if (t.endsWith('%')) {
-    const v = Number(t.slice(0, -1));
-    if (Number.isNaN(v)) throw new Error(`Invalid percentage: "${tok}"`);
+    const raw = t.slice(0, -1);
+    if (!raw) throw new Error(`Invalid percentage: "${tok}"`);
+    const v = Number(raw);
+    if (!Number.isFinite(v)) throw new Error(`Invalid percentage: "${tok}"`);
     return (v / 100) * percentBase;
   }
   const v = Number(t);
-  if (Number.isNaN(v)) throw new Error(`Invalid number: "${tok}"`);
+  if (!Number.isFinite(v)) throw new Error(`Invalid number: "${tok}"`);
   return v;
 }
 
@@ -234,10 +280,21 @@ function parseAngle(tok) {
 }
 
 function splitCssArgs(body) {
-  const [colorPart, alphaPart] = body.split('/').map((s) => s.trim());
+  const slashParts = body.split('/');
+  if (slashParts.length > 2) {
+    throw new Error(`Invalid CSS color arguments: "${body}"`);
+  }
+  const colorPart = slashParts[0].trim();
+  const alphaPart = slashParts.length === 2 ? slashParts[1].trim() : undefined;
+  if (alphaPart === '') {
+    throw new Error(`Invalid CSS alpha argument: "${body}"`);
+  }
   const parts = colorPart.includes(',')
     ? colorPart.split(',').map((s) => s.trim())
-    : colorPart.trim().split(/\s+/);
+    : colorPart.split(/\s+/).filter(Boolean);
+  if (parts.some((p) => p === '')) {
+    throw new Error(`Invalid CSS color arguments: "${body}"`);
+  }
   return { parts, alphaPart };
 }
 
@@ -302,15 +359,30 @@ function parseCssFunction(str) {
   throw new Error(`Unsupported color function: "${str}"`);
 }
 
+function normalizeDtcgComponent(v) {
+  if (v === null || Number.isNaN(v)) return 0;
+  if (typeof v === 'string') {
+    return v.trim().toLowerCase() === 'none' ? 0 : NaN;
+  }
+  return typeof v === 'number' ? v : NaN;
+}
+
+function normalizeDtcgAlpha(raw) {
+  if (raw === undefined) return 1;
+  if (typeof raw === 'string' && raw.trim().toLowerCase() === 'none') return 0;
+  if (typeof raw === 'number' && Number.isFinite(raw)) return clamp01(raw);
+  return NaN;
+}
+
 function parseDtcgColorObject(obj) {
   const space = typeof obj.colorSpace === 'string' ? obj.colorSpace.toLowerCase() : null;
-  const alpha = obj.alpha === undefined ? 1 : clamp01(Number(obj.alpha));
+  const alpha = normalizeDtcgAlpha(obj.alpha);
   if (Number.isNaN(alpha)) {
     throw new Error(`Invalid DTCG color alpha: ${obj.alpha}`);
   }
 
   if (Array.isArray(obj.components) && obj.components.length >= 3 && space) {
-    const nums = obj.components.slice(0, 3).map((v) => (v === 'none' ? 0 : Number(v)));
+    const nums = obj.components.slice(0, 3).map(normalizeDtcgComponent);
     if (nums.every((v) => Number.isFinite(v))) {
       if (space === 'srgb') {
         return { r: clamp01(nums[0]), g: clamp01(nums[1]), b: clamp01(nums[2]), a: alpha };
@@ -339,7 +411,7 @@ function parseDtcgColorObject(obj) {
 }
 
 /**
- * Parse a W3C DTCG 2025.10 color object, hex string, CSS color function, or normalized `{ r, g, b, a }`.
+ * Parse a W3C DTCG 2025.10 color object, hex string, CSS color function/keyword, or normalized `{ r, g, b, a }`.
  * @param {string | Record<string, unknown>} input
  * @returns {{ r: number, g: number, b: number, a: number }}
  */
@@ -348,6 +420,8 @@ export function parseColor(input) {
     const trimmed = input.trim();
     if (trimmed.startsWith('#')) return parseHex(trimmed);
     if (trimmed.includes('(')) return parseCssFunction(trimmed);
+    const named = CSS_NAMED_COLORS.get(trimmed.toLowerCase());
+    if (named) return { r: named[0], g: named[1], b: named[2], a: named[3] };
     throw new Error(`Unsupported color string: "${input}"`);
   }
 
@@ -357,11 +431,21 @@ export function parseColor(input) {
       typeof input.g === 'number' &&
       typeof input.b === 'number'
     ) {
+      const a = input.a === undefined ? 1 : input.a;
+      if (
+        !Number.isFinite(input.r) ||
+        !Number.isFinite(input.g) ||
+        !Number.isFinite(input.b) ||
+        typeof a !== 'number' ||
+        !Number.isFinite(a)
+      ) {
+        throw new Error('Invalid sRGB color object: non-finite channel');
+      }
       return {
         r: clamp01(input.r),
         g: clamp01(input.g),
         b: clamp01(input.b),
-        a: input.a === undefined ? 1 : clamp01(input.a),
+        a: clamp01(a),
       };
     }
     return parseDtcgColorObject(input);
