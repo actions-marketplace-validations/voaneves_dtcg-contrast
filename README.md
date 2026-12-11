@@ -65,7 +65,7 @@ Checks that the text and background colors in your design-token JSON meet access
 
 ### Native W3C DTCG 2025.10
 
-Parses `srgb`, `oklch`, `hsl`, `display-p3`, CSS `color(...)`, and `hex` fallbacks. Supports `$root` tokens, `$deprecated`, group `$type` inheritance, recursive directories, and multi-hop `{alias}` resolution with cycle detection.
+Parses `srgb`, `oklch`, `hsl`, `display-p3`, CSS `color(...)`, CSS named colors (`red`, `rebeccapurple`, `transparent`), and `hex` fallbacks (including DTCG `"none"` components). Supports `$root` tokens, `$deprecated`, group `$type` inheritance, recursive directories, and multi-hop `{alias}` resolution with cycle detection.
 
 ### Multi-Theme &amp; Dual Standards
 

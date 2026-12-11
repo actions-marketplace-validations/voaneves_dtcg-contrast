@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- CSS Color 4 named color keywords (all 148 standard names plus `transparent`, case-insensitive) in `parseColor`.
+
+### Fixed
+- Normalize `"none"` / missing (`null` / `NaN`) DTCG 2025.10 color components and `"none"` alpha consistently to `0` per CSS Color 4, and reject malformed empty/multi-slash/non-finite CSS function arguments.
+
 ## [1.0.0] - 2026-11-19
 
 First stable production release (`v1.0.0`) with a frozen v1 public ESM/TypeScript API and zero npm dependencies.

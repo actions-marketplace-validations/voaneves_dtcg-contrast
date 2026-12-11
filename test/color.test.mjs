@@ -52,12 +52,45 @@ describe('parseColor', () => {
     assert.equal(cp3.r, 1);
   });
 
+  it('parses CSS named colors and transparent case-insensitively', () => {
+    assert.equal(formatHex(parseColor('red')), '#ff0000');
+    assert.equal(formatHex(parseColor('  RebeccaPurple  ')), '#663399');
+    assert.deepEqual(parseColor('transparent'), { r: 0, g: 0, b: 0, a: 0 });
+    assert.equal(formatHex(parseColor('darkslategrey')), '#2f4f4f');
+    assert.throws(() => parseColor('__proto__'), /Unsupported color string/);
+    assert.throws(() => parseColor('constructor'), /Unsupported color string/);
+    assert.throws(() => parseColor('toString'), /Unsupported color string/);
+  });
+
+  it('parses #rgba, CSS none components, and missing/NaN DTCG components', () => {
+    const shortAlpha = parseColor('#fff8');
+    assert.equal(shortAlpha.r, 1);
+    assert.ok(Math.abs(shortAlpha.a - 0x88 / 255) < 1e-6);
+
+    const okStrNone = parseColor('oklch(0.5 0 none)');
+    assert.ok(Math.abs(okStrNone.r - okStrNone.g) < 1e-4);
+
+    const okNan = parseColor({ colorSpace: 'oklch', components: [0.5, 0, NaN] });
+    assert.ok(Math.abs(okNan.r - okNan.g) < 1e-4);
+
+    const okNull = parseColor({ colorSpace: 'oklch', components: [0.5, 0, null] });
+    assert.ok(Math.abs(okNull.r - okNull.g) < 1e-4);
+
+    const noneAlpha = parseColor({ colorSpace: 'srgb', components: [1, 0, 0], alpha: 'none' });
+    assert.equal(noneAlpha.a, 0);
+  });
+
   it('falls back to hex when DTCG components are missing and throws on invalid input', () => {
     const c = parseColor({ hex: '#b80000' });
     assert.equal(formatHex(c), '#b80000');
 
     assert.throws(() => parseColor('not-a-color'), /Unsupported color string/);
+    assert.throws(() => parseColor(''), /Unsupported color string/);
     assert.throws(() => parseColor('#12345'), /Invalid hex color/);
+    assert.throws(() => parseColor('rgb(255 0 0 /)'), /Invalid CSS alpha/);
+    assert.throws(() => parseColor('rgb(255, , 0)'), /Invalid CSS color/);
+    assert.throws(() => parseColor('rgb(255 0 0 / 0.5 / 0.5)'), /Invalid CSS color/);
+    assert.throws(() => parseColor(null), /Invalid color input/);
     assert.throws(() => parseColor({ colorSpace: 'lab', components: [50, 0, 0] }), /Unsupported DTCG color/);
   });
 });
